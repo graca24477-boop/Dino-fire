@@ -4,7 +4,7 @@ const fs = require("fs");
 const app = express();
 app.use(express.json());
 
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "troque123";
+const ADMIN_PASSWORD = "2030";
 const API_KEY = process.env.API_KEY || "chave123";
 const FILE = "players.json";
 
