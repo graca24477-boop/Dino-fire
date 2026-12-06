@@ -1,5 +1,14 @@
+
 {
-  "name": "painel-adm",
+  "name": "meu-jogo-online",
   "version": "1.0.0",
-  "scripts": { "start": "node server.js" }
+  "description": "Servidor online do meu jogo",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "cors": "^2.8.5"
+  }
 }
