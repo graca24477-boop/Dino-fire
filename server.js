@@ -3,28 +3,19 @@ const express = require("express");
 const http = require("http");
 const WebSocket = require("ws");
 const crypto = require("crypto");
-const path = require("path");
 
 const app = express();
 
-// Arquivos do jogo
-app.use(express.static(__dirname));
-
 app.get("/", (_req, res) => {
-  res.sendFile(path.join(__dirname, "index.html"));
-});
-
-// Status do servidor
-app.get("/health", (_req, res) => {
-  res.json({ status: "ok" });
-});
-
-app.get("/status", (_req, res) => {
   res.json({
     name: "Servidor do Jogo",
     status: "online",
     websocket: "ready"
   });
+});
+
+app.get("/health", (_req, res) => {
+  res.json({ status: "ok" });
 });
 
 const server = http.createServer(app);
@@ -91,34 +82,54 @@ wss.on("connection", (ws) => {
       if (ws.roomCode) return;
 
       const code = String(msg.c || "").trim().toUpperCase();
-      const role = String(msg.r || "").trim().toLowerCase();
+      let role = String(msg.r || "").trim().toLowerCase();
+
+      // Aceita guest e join como jogador convidado
+      if (role === "guest") role = "join";
 
       if (!/^[A-Z0-9_-]{1,12}$/.test(code)) {
-        return send(ws, { t: "err", m: "Código de sala inválido" });
+        return send(ws, {
+          t: "err",
+          m: "Código de sala inválido"
+        });
       }
 
       if (!["host", "join"].includes(role)) {
-        return send(ws, { t: "err", m: "Tipo de entrada inválido" });
+        return send(ws, {
+          t: "err",
+          m: "Tipo de entrada inválido"
+        });
       }
 
       let room = rooms.get(code);
 
       if (!room) {
         if (role !== "host") {
-          return send(ws, { t: "err", m: "Sala não encontrada" });
+          return send(ws, {
+            t: "err",
+            m: "Sala não encontrada"
+          });
         }
 
         room = { clients: new Map() };
         rooms.set(code, room);
+
       } else if (role === "host") {
-        return send(ws, { t: "err", m: "Essa sala já existe" });
+        return send(ws, {
+          t: "err",
+          m: "Essa sala já existe"
+        });
       }
 
       if (room.clients.size >= 2) {
-        return send(ws, { t: "err", m: "Sala cheia" });
+        return send(ws, {
+          t: "err",
+          m: "Sala cheia"
+        });
       }
 
       ws.roomCode = code;
+
       room.clients.set(ws.clientId, {
         ws,
         role,
@@ -126,7 +137,12 @@ wss.on("connection", (ws) => {
       });
 
       send(ws, { t: "ok" });
-      broadcast(room, { t: "s", o: snapshot(room) });
+
+      broadcast(room, {
+        t: "s",
+        o: snapshot(room)
+      });
+
       return;
     }
 
@@ -144,11 +160,18 @@ wss.on("connection", (ws) => {
       typeof msg.d === "object" &&
       !Array.isArray(msg.d)
     ) {
-      client.presence = { ...client.presence, ...msg.d };
+      client.presence = {
+        ...client.presence,
+        ...msg.d
+      };
 
       broadcast(
         room,
-        { t: "p", i: ws.clientId, d: msg.d },
+        {
+          t: "p",
+          i: ws.clientId,
+          d: msg.d
+        },
         ws
       );
     }
@@ -163,4 +186,3 @@ const PORT = process.env.PORT || 3000;
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`Servidor online na porta ${PORT}`);
 });
-        
