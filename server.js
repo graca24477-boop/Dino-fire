@@ -6,11 +6,13 @@ const crypto = require("crypto");
 
 const app = express();
 
+const path = require("path");
+
+app.use(express.static(__dirname));
+
 app.get("/", (_req, res) => {
-  res.json({
-    name: "Servidor do Jogo",
-    status: "online",
-    websocket: "ready"
+  res.sendFile(path.join(__dirname, "index.html"));
+});
   });
 });
 
