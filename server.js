@@ -2,55 +2,66 @@
 const express = require("express");
 const http = require("http");
 const WebSocket = require("ws");
+const path = require("path");
 const crypto = require("crypto");
 
 const app = express();
+const server = http.createServer(app);
+const wss = new WebSocket.Server({ server });
 
-const path = require("path");
+const rooms = new Map();
 
+// Abrir os arquivos do jogo
 app.use(express.static(__dirname));
 
-app.get("/", (_req, res) => {
+app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
+
+// Verificar se o servidor está online
+app.get("/health", (req, res) => {
+  res.json({
+    name: "Servidor do Jogo",
+    status: "online",
+    websocket: "ready"
   });
 });
 
-app.get("/health", (_req, res) => {
-  res.json({ status: "ok" });
-});
-
-const server = http.createServer(app);
-const wss = new WebSocket.Server({ server });
-const rooms = new Map();
-
+// Responder a um jogador
 function send(ws, data) {
   if (ws.readyState === WebSocket.OPEN) {
     ws.send(JSON.stringify(data));
   }
 }
 
+// Criar lista dos jogadores da sala
 function snapshot(room) {
-  const out = {};
+  const players = {};
+
   for (const [id, client] of room.clients) {
-    out[id] = client.presence || {};
+    players[id] = client.presence || {};
   }
-  return out;
+
+  return players;
 }
 
+// Enviar mensagem aos jogadores
 function broadcast(room, data, except = null) {
   for (const client of room.clients.values()) {
-    if (client.ws !== except) send(client.ws, data);
+    if (client.ws !== except) {
+      send(client.ws, data);
+    }
   }
 }
 
+// Remover jogador quando desconectar
 function removeClient(ws) {
-  const roomCode = ws.roomCode;
+  const code = ws.roomCode;
   const id = ws.clientId;
 
-  if (!roomCode || !id) return;
+  if (!code || !id) return;
 
-  const room = rooms.get(roomCode);
+  const room = rooms.get(code);
 
   ws.roomCode = null;
   ws.clientId = null;
@@ -58,15 +69,23 @@ function removeClient(ws) {
   if (!room) return;
 
   room.clients.delete(id);
-  broadcast(room, { t: "l", i: id });
+
+  broadcast(room, {
+    t: "l",
+    i: id
+  });
 
   if (room.clients.size === 0) {
-    rooms.delete(roomCode);
+    rooms.delete(code);
   } else {
-    broadcast(room, { t: "s", o: snapshot(room) });
+    broadcast(room, {
+      t: "s",
+      o: snapshot(room)
+    });
   }
 }
 
+// Conexão dos jogadores
 wss.on("connection", (ws) => {
   ws.clientId = crypto.randomUUID();
   ws.roomCode = null;
@@ -80,14 +99,22 @@ wss.on("connection", (ws) => {
       return;
     }
 
+    // Entrar ou criar sala
     if (msg.t === "join") {
       if (ws.roomCode) return;
 
-      const code = String(msg.c || "").trim().toUpperCase();
-      let role = String(msg.r || "").trim().toLowerCase();
+      const code = String(msg.c || "")
+        .trim()
+        .toUpperCase();
 
-      // Aceita guest e join como jogador convidado
-      if (role === "guest") role = "join";
+      let role = String(msg.r || "")
+        .trim()
+        .toLowerCase();
+
+      // Aceitar guest e join
+      if (role === "guest") {
+        role = "join";
+      }
 
       if (!/^[A-Z0-9_-]{1,12}$/.test(code)) {
         return send(ws, {
@@ -105,6 +132,7 @@ wss.on("connection", (ws) => {
 
       let room = rooms.get(code);
 
+      // Criar sala
       if (!room) {
         if (role !== "host") {
           return send(ws, {
@@ -113,16 +141,22 @@ wss.on("connection", (ws) => {
           });
         }
 
-        room = { clients: new Map() };
-        rooms.set(code, room);
+        room = {
+          clients: new Map()
+        };
 
-      } else if (role === "host") {
+        rooms.set(code, room);
+      }
+
+      // Não permitir outro anfitrião
+      else if (role === "host") {
         return send(ws, {
           t: "err",
           m: "Essa sala já existe"
         });
       }
 
+      // Limite de dois jogadores
       if (room.clients.size >= 2) {
         return send(ws, {
           t: "err",
@@ -138,7 +172,9 @@ wss.on("connection", (ws) => {
         presence: {}
       });
 
-      send(ws, { t: "ok" });
+      send(ws, {
+        t: "ok"
+      });
 
       broadcast(room, {
         t: "s",
@@ -148,7 +184,9 @@ wss.on("connection", (ws) => {
       return;
     }
 
+    // Atualização de presença
     const code = ws.roomCode;
+
     if (!code) return;
 
     const room = rooms.get(code);
@@ -183,8 +221,9 @@ wss.on("connection", (ws) => {
   ws.on("error", () => removeClient(ws));
 });
 
+// Porta do Render
 const PORT = process.env.PORT || 3000;
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(`Servidor online na porta ${PORT}`);
+  console.log("Servidor do jogo online na porta " + PORT);
 });
