@@ -1,14 +1,17 @@
-
 {
-  "name": "meu-jogo-online",
+  "name": "servidor-jogo-online",
   "version": "1.0.0",
-  "description": "Servidor online do meu jogo",
+  "private": true,
+  "description": "Servidor WebSocket de salas para o jogo",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
     "express": "^4.21.2",
-    "cors": "^2.8.5"
+    "ws": "^8.18.0"
   }
 }
