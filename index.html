@@ -83,7 +83,11 @@ if(r.error)throw r.error;var t1=Date.now(),sv=+r.data;
 var wasOff=!INFO.connected;
 setInfo(true,Math.round(sv-(t0+t1)/2));
 if(wasOff){reassertPresence();resyncAll()}
-}).catch(function(){setInfo(false)})}
+}).catch(function(e){
+/* Falha ao sincronizar o relógio (RPC now_ms) não prova que o jogo perdeu a conexão.
+   Só o evento real do navegador 'offline' deve marcar a conexão como offline. */
+try{window.__mfPingErr=String(e&&e.message||e||'falha no ping')}catch(x){}
+})}
 setInterval(function(){if(sb)ping()},20000);
 window.addEventListener('online',function(){if(sb)ping()});
 window.addEventListener('offline',function(){setInfo(false)});
