@@ -1,0 +1,112 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Painel ADM · Fire Battle Royale</title>
+<style>
+:root{--bg:#0b0418;--card:#150a2b;--bd:#8b2cf5;--tx:#fff;--mu:#b9a8d8;--ok:#22c55e;--bad:#ef4444;--cy:#38e1ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:600 14px system-ui,sans-serif;padding-bottom:70px}
+header{display:flex;align-items:center;gap:8px;padding:12px;background:linear-gradient(90deg,#4b1a99,#8b2cf5)}header h1{margin:0;font-size:17px;flex:1}
+button,input,select{font:inherit;color:var(--tx);background:#1d0f3a;border:2px solid var(--bd);border-radius:10px;padding:9px}button{cursor:pointer}button:active{filter:brightness(1.3)}
+select,input{max-width:100%;margin:3px 0}.g{background:#14532d;border-color:var(--ok)}.r{background:#7f1d1d;border-color:var(--bad)}.b{background:#0c3a5c;border-color:#1e90ff}
+nav{display:flex;gap:6px;padding:8px;overflow:auto}nav button.on{background:var(--bd)}
+main{padding:0 8px;max-width:900px;margin:auto}.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;margin:6px 0}
+.st div{background:var(--card);border:2px solid var(--bd);border-radius:12px;padding:8px;text-align:center;color:var(--mu);font-size:12px}.st b{display:block;font-size:22px;color:var(--cy)}
+.bar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.bar input{flex:1;min-width:140px}
+.p{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid #3a2368;border-radius:12px;padding:8px;margin:5px 0}.p>div{flex:1;min-width:0}
+.p small{display:block;color:var(--mu);font-weight:500}.p b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.box{background:var(--card);border:2px solid var(--bd);border-radius:12px;padding:10px;margin:8px 0}
+#lg,#md{position:fixed;inset:0;background:#000c;display:grid;place-items:center;padding:14px;z-index:9;overflow:auto}#lg{background:var(--bg)}
+.m{background:var(--card);border:2px solid var(--bd);border-radius:16px;padding:14px;width:min(440px,100%);max-height:94vh;overflow:auto}.m input,.m select{width:100%}
+.m h3{margin:0 0 6px}.m hr{border:0;border-top:1px solid #3a2368;margin:10px 0}
+#tt{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);padding:10px 16px;border-radius:12px;background:#15803d;z-index:99;max-width:92vw;text-align:center}#tt.e{background:#991b1b}
+#pg{position:fixed;left:0;right:0;bottom:0;background:#3b1672;padding:10px;text-align:center;z-index:50}[hidden]{display:none!important}
+.code{font:900 24px ui-monospace,monospace;letter-spacing:.1em;text-align:center;border:2px dashed #facc15;border-radius:10px;padding:12px;user-select:all}
+</style></head><body>
+<div id="lg"><div class="m"><h3>👑 Painel ADM</h3><p style="color:var(--mu);font-weight:500;margin:0 0 8px">Entre com a conta Owner do jogo (nick e senha).</p>
+<input id="ln" placeholder="Nick do Owner" autocapitalize="off" autocorrect="off"><input id="lp" type="password" placeholder="Senha"><button class="g" style="width:100%;margin-top:6px" onclick="entrar()">Entrar</button><p id="le" style="color:#fca5a5;min-height:18px"></p><button id="lc" hidden style="width:100%" onclick="sair()">✕ Fechar</button></div></div>
+<div id="md" hidden onclick="if(event.target==this)fechar()"><div class="m" id="mb"></div></div>
+<header><h1>👑 Painel ADM</h1><span id="who" style="color:var(--mu)"></span><button id="bs" onclick="sair()">Sair</button></header>
+<nav><button data-t="jog" class="on">👥 Jogadores</button><button data-t="cod">🎟 Códigos</button><button data-t="log">📜 Registro</button></nav>
+<main>
+<section id="jog"><div class="st"><div>Jogadores<b id="s1">0</b></div><div>Online<b id="s2">0</b></div><div>Em partida<b id="s3">0</b></div><div>Verificados<b id="s4">0</b></div><div>Banidos<b id="s5">0</b></div></div>
+<div class="bar"><input id="q" placeholder="🔎 Buscar nick ou UID" oninput="render()"><select id="f" onchange="render()"><option value="">Todos</option><option value="on">Online</option><option value="vf">Verificados</option><option value="ban">Banidos</option></select><button onclick="load()">🔄</button></div>
+<div class="bar"><button class="b" onclick="massa()">🎁 Presentear todos (filtro atual)</button></div><div id="ls"></div></section>
+<section id="cod" hidden><div class="box"><b>Criar codiguin</b><p style="color:var(--mu);font-weight:500">Código de uso único que o jogador resgata no jogo.</p><div id="cp"></div><button class="g" style="width:100%;margin-top:8px" onclick="criarCod()">🎟 Gerar código</button></div><div id="ch"></div></section>
+<section id="log" hidden><div id="lgl"></div></section>
+</main><div id="pg" hidden></div><div id="tt" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const URL_='https://kkabqtrajncawwopggax.supabase.co',KEY='sb_publishable_zr2hybQOhEfxlQD23_CGzQ_uCrtAvIJ';
+/* dentro do jogo (?jogo=1 em iframe) usa a mesma sessão da conta do jogo: sem pedir login de novo */
+const EMB=/[?&]jogo=1/.test(location.search)&&window.parent!==window;
+const sb=supabase.createClient(URL_,KEY,{auth:{persistSession:true,autoRefreshToken:!EMB,detectSessionInUrl:false,storageKey:EMB?'x1auth':'adm_panel_auth'}});
+const $=i=>document.getElementById(i),slug=n=>(n||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,16);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let P=[],bans={},sel=null,PK=null,tm=0,LOG=[],CH=[];try{LOG=JSON.parse(localStorage.getItem('adm_log')||'[]');CH=JSON.parse(localStorage.getItem('adm_codes')||'[]')}catch(e){}
+function toast(m,bad){const t=$('tt');t.textContent=m;t.className=bad?'e':'';t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,4200)}
+function log(a,b,r){LOG.unshift({t:Date.now(),a,b,r});LOG=LOG.slice(0,150);try{localStorage.setItem('adm_log',JSON.stringify(LOG))}catch(e){}if(!$('log').hidden)drawLog()}
+if(EMB){$('bs').textContent='✕ Fechar';$('lc').hidden=false}
+/* ---------- login ---------- */
+async function entrar(){const n=slug($('ln').value),pw=$('lp').value;if(n.length<2||!pw)return $('le').textContent='Digite nick e senha.';$('le').textContent='Entrando...';
+ const r=await sb.auth.signInWithPassword({email:n+'@x1arena.app',password:pw});if(r.error)return $('le').textContent='Nick ou senha incorretos.';await iniciar(n)}
+async function iniciar(n){const o=await sb.rpc('x1_is_owner');if(o.error||o.data!==true){if(!EMB)await sb.auth.signOut();$('lg').hidden=false;return $('le').textContent=o.error?'Servidor não respondeu. Tente de novo.':'Esta conta não é Owner.'}
+ $('lg').hidden=true;$('who').textContent=n;await Promise.all([load(),loadBans()]);clearInterval(tm);tm=setInterval(()=>{if(!document.hidden){load();}},10000);setInterval(()=>{if(!document.hidden)loadBans()},40000)}
+async function sair(){if(EMB){parent.postMessage('adm-close','*');return}clearInterval(tm);await sb.auth.signOut();location.reload()}
+(async()=>{const s=await sb.auth.getSession(),u=s.data.session&&s.data.session.user;if(u)iniciar((u.email||'').split('@')[0])})();
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x==b));['jog','cod','log'].forEach(t=>$(t).hidden=t!=b.dataset.t);if(b.dataset.t=='log')drawLog();if(b.dataset.t=='cod')drawCodes()});
+/* ---------- dados ---------- */
+async function load(){const r=await sb.from('player_profiles').select('nick,prof,updated_at').order('updated_at',{ascending:false}).limit(5000);if(r.error)return toast('Erro ao carregar jogadores: '+r.error.message,1);
+ P=r.data.filter(x=>x&&x.nick&&x.prof).map(x=>{const p=x.prof,t=Date.parse(x.updated_at);return{nick:x.nick,n:p.n||x.nick,lv:p.lv|0,rp:p.rp|0,vf:!!p.vf,uid:p.uid||'-',pl:p.playing?(p.playMode||'jogo'):'',on:isFinite(t)&&Math.abs(Date.now()-t)<60000,pp:!!p.pp,hp:!!p.hp,st:p.st||{p:0,w:0,k:0}}});render()}
+async function loadBans(){try{if(!PK){const k=await sb.rpc('x1_admin_pubkey');if(k.error||!k.data||!k.data.x)return;PK=await crypto.subtle.importKey('jwk',k.data,{name:'ECDSA',namedCurve:'P-256'},false,['verify'])}
+ const r=await fetch(URL_+'/rest/v1/friend_mail?to_nick=like.ban:*&select=from_prof&limit=1000',{headers:{apikey:KEY},cache:'no-store'});if(!r.ok)return;const ts={},nb={};
+ for(const x of await r.json()){const p=x.from_prof;if(!(p&&p.adm&&p.d&&p.sg))continue;try{const ok=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},PK,Uint8Array.from(atob(p.sg),c=>c.charCodeAt(0)),new TextEncoder().encode(p.d));if(!ok)continue;const m=JSON.parse(p.d);if(!ts[m.t]||m.ts>ts[m.t]){ts[m.t]=m.ts;nb[m.t]=m.c=='ban'}}catch(e){}}
+ bans=nb;render()}catch(e){}}
+function lista(){const q=slug($('q').value),qr=$('q').value.trim().toLowerCase(),f=$('f').value;return P.filter(p=>(!qr||p.nick.includes(q)||p.n.toLowerCase().includes(qr)||String(p.uid)==qr)&&(!f||(f=='on'?p.on:f=='vf'?p.vf:bans[p.nick]))).sort((a,b)=>b.on-a.on||b.lv-a.lv)}
+function render(){$('s1').textContent=P.length;$('s2').textContent=P.filter(p=>p.on).length;$('s3').textContent=P.filter(p=>p.on&&p.pl).length;$('s4').textContent=P.filter(p=>p.vf).length;$('s5').textContent=Object.values(bans).filter(Boolean).length;
+ const L=lista();$('ls').innerHTML=L.slice(0,120).map(p=>`<div class="p"><div><b>${p.on?(p.pl?'🎮':'🟢'):'⚪'} ${esc(p.n)} ${p.vf?'✅':''}${bans[p.nick]?'🚫':''}${p.pp?'🌸':''}${p.hp?'🎤':''}</b><small>Nv ${p.lv} · UID ${esc(p.uid)} · ${p.st.p|0} partidas · ${p.st.w|0} vitórias · ${p.st.k|0} abates${p.pl?' · '+esc(p.pl):''}</small></div><button onclick="abrir('${esc(p.nick)}')">⚙️</button></div>`).join('')+(L.length>120?`<p style="color:var(--mu);text-align:center">Mostrando 120 de ${L.length}. Use a busca.</p>`:'')||'<p style="color:var(--mu);text-align:center">Nenhum jogador encontrado.</p>'}
+/* ---------- envio de comandos (mesmo caminho do ADM do jogo) ---------- */
+async function assinar(d){const r=await sb.functions.invoke('owner-sign',{body:{d}});if(r.error||!r.data||!r.data.sg){let s=0;try{s=r.error.context.status}catch(e){}throw s==403?'Acesso Owner negado pelo servidor':s==401?'Sessão expirada: entre de novo':'Função owner-sign não respondeu'}return r.data.sg}
+function live(t,d,sg){return new Promise(res=>{let done=0,ch=null;const fin=v=>{if(done)return;done=1;res(v);setTimeout(()=>{try{sb.removeChannel(ch)}catch(e){}},700)};try{ch=sb.channel('adm_'+t,{config:{broadcast:{self:false,ack:true}}});setTimeout(()=>fin(0),4500);ch.subscribe(s=>{if(s=='SUBSCRIBED')ch.send({type:'broadcast',event:'a',payload:{d,sg}}).then(r=>fin(r=='ok'?1:0)).catch(()=>fin(0));else if(s=='CHANNEL_ERROR'||s=='TIMED_OUT')fin(0)})}catch(e){fin(0)}})}
+async function send(t,c,v,mailTo,mailOnly){const d=JSON.stringify({t,c,v:v||{},id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),ts:Date.now()}),sg=await assinar(d);
+ const m=sb.rpc('owner_send_admin_mail',{p_target:mailTo||t,p_payload:{ir:1,adm:1,d,sg}}).then(r=>!r.error&&r.data&&r.data.status==='ok',()=>false);
+ const [a,l]=await Promise.all([m,mailOnly?0:live(t,d,sg)]);return a?'ok':l?'live':'fail'}
+async function cmd(nick,c,v,desc,mailTo){try{const r=await send(nick,c,v,mailTo);log(nick,desc,r);toast(r=='ok'?'✅ Enviado! Chega na hora se estiver online, ou quando abrir o jogo':r=='live'?'⚠ Chegou só pra quem está online agora':'❌ Não enviou',r=='fail');return r}catch(e){log(nick,desc,'fail');toast('❌ '+e,1);return 'fail'}}
+async function bulk(jobs,fn,label){const q=jobs.slice(),pg=$('pg');let d=0,f=0;pg.hidden=false;const w=async()=>{while(q.length){const j=q.shift();let r;try{r=await fn(j)}catch(e){r='fail'}if(r=='fail')f++;d++;pg.textContent=label+' '+d+'/'+jobs.length+(f?' · falhas: '+f:'')}};await Promise.all([w(),w(),w()]);pg.textContent='Concluído: '+(d-f)+' de '+d+' enviados'+(f?' ('+f+' falhas)':'');setTimeout(()=>pg.hidden=true,5000);return f}
+/* ---------- catálogo ---------- */
+const C={"SK":{"shoe":["Tênis",["Branco","Dunk Master","Geta Sakura F","Geta Sakura M","Pé Descalço","Chinelo Branco","Tênis Coelhão","Bota Aventureiro","Bota Ragnarok","Bota Sakura Dourado","Tênis Segundo Passe","Bota Gatuno","Bota Azul Ártico","Bota Cristal Estelar","Pés do Ryu","Chinelo Azul","Botas do Saitama"]],"pants":["Calça",["Jeans","Angelical","Saia Sakura","Calça Sakura","Short Jeans","Calça Coelhão","Calça Aventureiro","Calça Ragnarok","Calça Sakura Dourado","Angelical Vermelha","Calça Segundo Passe","Calça Gatuno","Short Azul Ártico","Short Melhor Sobrevivente","Calça Cristal Estelar","Calça Ryu","Calça do Saitama","Angelical Gold","Angelical Verde"]],"shirt":["Camisa",["Azul","Peitoral Rico","Quimono Sakura","Haori Sakura","Camisa Veterano","Camisa Coelhão","Camisa Mestre S1","Camisa Aventureiro","Camisa Ragnarok","Camisa Sakura Dourado","Camisa Segundo Passe","Peitoral Gatuno","Jaqueta Azul Ártico","Jaqueta Asus","Peitoral Cristal Estelar","Kimono Ryu","Gola Alta Branca","Gola Alta Preta","Peitoral Prisma Glacial","Regata Mestre S2","Jaqueta do Saitama"]],"mask":["Máscara",["Nenhuma","Barbinha","Raposa Sakura","Oni Sakura","Coelhão","Lenço Ragnarok","Máscara Sakura Dourado","Bandana Segundo Passe","Visor Cristal Estelar"]],"hat":["Cabeça",["Nenhum","Fitinha","Chapéu de Cowboy","Rosinha","Chapéu Steampunk","Chapéu Aventureiro","Cabelo Ragnarok","Super Kalahari","Boné Segundo Passe","Capuz Gatuno","Cabelo Azul Ártico","Capuz Cristal Estelar","Cabelo Ryu","Boina Cinza Pirata","Careca do Saitama"]],"set":["Conjunto",["Nenhum","Ninja Preto","Dino Verde","Top Criminal Azul","Top Criminal Amarelo","Top Criminal Verde","Top Criminal Vermelho","Top Criminal Roxo"]]},"SKW":{"deagle":["Ouro","Chamas"],"m4a1":["Gelo","Ouro"],"ak47":["Dragão","Ouro"],"mp40":["Neon","Roxa"],"m1887":["Madeira Nobre","Ouro"],"ump":["Rubi","Atributada","Arte da Guerra"],"xm8":["Atributada"],"awm":["Deserto","Gelo"]},"WP":{"deagle":"Desert Eagle","m4a1":"M4A1","ak47":"AK-47","mp40":"MP40","m1887":"M1887 (Shotgun)","ump":"UMP","xm8":"XM8","awm":"AWM (Sniper)"},"BN":["Padrão","Chamas","Oceano","Galáxia","Ouro Real","Sakura","Asa Celestial","Águia Realista"],"EM":["Tchau","Bandeira","Dançar","Flexão"]};
+function picker(vf){const w=document.createElement('div'),T=[['coins','💎 Diamantes'],['skin','👕 Roupa / skin'],['weapon','🔫 Skin de arma'],['banner','🖼 Banner'],['emote','💃 Emote'],['pass','🎫 Passe Premium']];if(vf)T.unshift(['vf','✅ Selo verificado']);
+ w.innerHTML='<select class="t">'+T.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')+'</select><div class="s"></div>';const t=w.querySelector('.t'),s=w.querySelector('.s'),op=a=>a.map(x=>`<option value="${esc(x[0])}">${esc(x[1])}</option>`).join('');
+ const draw=()=>{const k=t.value;s.innerHTML=k=='coins'?'<input type="number" min="1" max="10000000" placeholder="Quantidade (1 a 10.000.000)">':k=='skin'?`<select class="a">${op(Object.entries(C.SK).map(([k,v])=>[k,v[0]]))}</select><select class="b"></select>`:k=='weapon'?`<select class="a">${op(Object.entries(C.WP))}</select><select class="b"></select>`:k=='banner'?`<select class="b">${op(C.BN.map((n,i)=>[i,n]))}</select>`:k=='emote'?`<select class="b">${op(C.EM.map((n,i)=>[i,n]))}</select>`:k=='pass'?'<select class="b"><option value="hiphop">Hip Hop Premium</option><option value="sakura">Sakura Premium</option></select>':'';
+  const a=s.querySelector('.a'),b=s.querySelector('.b');if(a){const f=()=>{b.innerHTML=op(k=='skin'?C.SK[a.value][1].map((n,i)=>[i,n]):C.SKW[a.value].map((n,i)=>[i+1,n]))};a.onchange=f;f()}};t.onchange=draw;draw();
+ return{el:w,get(){const k=t.value,a=s.querySelector('.a'),b=s.querySelector('.b'),i=s.querySelector('input');if(k=='vf')return{v:{vf:1},label:'Selo verificado'};
+  if(k=='coins'){const n=Math.floor(+i.value);if(!(n>0&&n<=1e7))throw'Digite de 1 a 10.000.000';return{v:{coins:n},r:{coins:n},label:'💎 '+n+' diamantes'}}
+  const bt=b.options[b.selectedIndex].text,x=k=='skin'||k=='weapon'?[a.value,+b.value]:null;
+  if(k=='skin')return{v:{sk:x},r:{skin:x},label:'👕 '+bt};if(k=='weapon')return{v:{weapon:x},r:{weapon:x},label:'🔫 '+C.WP[a.value]+' · '+bt};
+  const o={};o[k]=k=='pass'?b.value:+b.value;return{v:o,r:o,label:(k=='banner'?'🖼 ':k=='emote'?'💃 ':'🎫 ')+bt}}}}
+/* ---------- jogador ---------- */
+let PKR=null;
+function abrir(nick){sel=P.find(p=>p.nick==nick);if(!sel)return;const p=sel,bn=bans[nick];PKR=picker(1);
+ $('mb').innerHTML=`<h3>${esc(p.n)} ${p.vf?'✅':''}${bn?'🚫':''}</h3><div style="color:var(--mu);font-weight:500">${p.on?'🟢 Online'+(p.pl?' em partida ('+esc(p.pl)+')':''):'⚪ Offline'} · Nv ${p.lv} · UID ${esc(p.uid)}</div><hr><b>🎁 Enviar item</b><div id="pk"></div><button class="g" style="width:100%;margin-top:6px" onclick="darItem()">Enviar presente</button><hr>
+ <button onclick="cmd(sel.nick,'unvf',{},'Remover verificado')" style="margin:2px">❌ Tirar verificado</button><button class="b" style="margin:2px" onclick="liberarTudo()">⚡ Liberar tudo</button><button class="${bn?'g':'r'}" style="margin:2px" onclick="banir(${bn?0:1})">${bn?'♻️ Desbanir':'🚫 Banir'}</button><hr><button style="width:100%" onclick="fechar()">Fechar</button>`;
+ $('pk').appendChild(PKR.el);$('md').hidden=false}
+function fechar(){$('md').hidden=true}
+async function darItem(){let g;try{g=PKR.get()}catch(e){return toast(String(e),1)}cmd(sel.nick,'gift',g.v,g.label)}
+async function banir(on){if(on&&!confirm('Banir '+sel.n+'?'))return;const r=await cmd(sel.nick,on?'ban':'unban',{},on?'Banir':'Desbanir','ban:'+sel.nick);if(r!='fail'){bans[sel.nick]=!!on;render();fechar()}}
+async function liberarTudo(){if(!confirm('Liberar TODAS as skins, skins de arma, banners, emotes e passes para '+sel.n+'? (~110 envios)'))return;const J=[];Object.keys(C.SK).forEach(k=>C.SK[k][1].forEach((n,i)=>i&&J.push({v:{sk:[k,i]}})));Object.keys(C.SKW).forEach(k=>C.SKW[k].forEach((n,i)=>J.push({v:{weapon:[k,i+1]}})));C.BN.forEach((n,i)=>i&&J.push({v:{banner:i}}));C.EM.forEach((n,i)=>J.push({v:{emote:i}}));J.push({v:{pass:'hiphop'}},{v:{pass:'sakura'}});
+ const nick=sel.nick;fechar();const f=await bulk(J,j=>send(nick,'gift',j.v,0,1),'Liberando tudo');log(nick,'Liberar tudo ('+J.length+' itens)',f?'fail':'ok');toast(f?'⚠ '+f+' envios falharam':'✅ Tudo enviado! O jogador recebe em até ~10s',!!f)}
+async function massa(){const L=lista();if(!L.length)return toast('Nenhum jogador no filtro',1);const n=Math.floor(+prompt('Diamantes para '+L.length+' jogador(es) do filtro atual:'));if(!(n>0&&n<=1e7))return;if(!confirm('Enviar '+n+' diamantes para '+L.length+' jogadores?'))return;
+ const f=await bulk(L,p=>send(p.nick,'gift',{coins:n},0,1),'Enviando 💎');log('(filtro: '+L.length+' jogadores)','💎 '+n+' diamantes cada',f?'fail':'ok')}
+/* ---------- codiguins ---------- */
+let CPK=null;(function(){CPK=picker(0);$('cp').appendChild(CPK.el)})();
+const rnd=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=new Uint8Array(12);crypto.getRandomValues(b);let s='';for(const x of b)s+=a[x%a.length];return s.slice(0,6)+'-'+s.slice(6)};
+async function criarCod(){let g;try{g=CPK.get()}catch(e){return toast(String(e),1)}const H={apikey:KEY,'Content-Type':'application/json',Prefer:'return=representation'},M=URL_+'/rest/v1/friend_mail';
+ try{for(let i=0;i<4;i++){const code=rnd(),al='gift-'+code.toLowerCase(),us='used-'+code.toLowerCase();
+  const ck=await fetch(M+'?to_nick=in.('+al+','+us+')&kind=eq.acc&select=id,from_prof&limit=5',{headers:H,cache:'no-store'});if(!ck.ok)throw'Servidor recusou a consulta';if((await ck.json()).some(x=>x.from_prof&&x.from_prof.codiguin===1))continue;
+  const reward=Object.assign({label:g.label},g.r),d=JSON.stringify({t:'code',c:'code',v:{reward,code},id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),ts:Date.now()}),sg=await assinar(d);
+  const r1=await fetch(M,{method:'POST',headers:H,body:JSON.stringify({to_nick:al,from_nick:'codiguin',from_prof:{adm:1,codiguin:1,d,sg,used:false},kind:'acc'})});if(!r1.ok)throw'Servidor recusou salvar o código';const sv1=await r1.json();
+  const r2=await fetch(M,{method:'POST',headers:H,body:JSON.stringify({to_nick:us,from_nick:'codiguin',from_prof:{adm:1,codiguin:1,used:true},kind:'acc'})});let tb=[];try{tb=await r2.json()}catch(e){}
+  if(!r2.ok||!Array.isArray(tb)||!tb.length){try{await fetch(M+'?id=eq.'+sv1[0].id,{method:'DELETE',headers:H})}catch(e){}throw'Falha ao proteger o código'}
+  CH.unshift({code,label:g.label,t:Date.now()});try{localStorage.setItem('adm_codes',JSON.stringify(CH.slice(0,100)))}catch(e){}log('codiguin',g.label+' · '+code,'ok');mostrarCod(code,g.label);drawCodes();return}
+  throw'Não consegui gerar um código único'}catch(e){toast('❌ '+(e.message||e),1)}}
+function mostrarCod(code,l){$('mb').innerHTML=`<h3 style="color:#86efac">✅ Codiguin criado</h3><div>${esc(l)}</div><br><div class="code">${code}</div><p style="color:var(--mu);font-weight:500">Uso único. Copie e envie ao jogador.</p><button class="b" style="width:100%" onclick="copiar('${code}')">📋 Copiar</button><button style="width:100%;margin-top:6px" onclick="fechar()">Fechar</button>`;$('md').hidden=false}
+async function copiar(c){try{await navigator.clipboard.writeText(c)}catch(e){const t=document.createElement('textarea');t.value=c;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}toast('📋 Copiado: '+c)}
+function drawCodes(){$('ch').innerHTML=CH.length?'<b>Gerados neste aparelho</b>'+CH.map(x=>`<div class="p"><div><b>${esc(x.code)}</b><small>${esc(x.label)} · ${new Date(x.t).toLocaleString('pt-BR')}</small></div><button onclick="copiar('${esc(x.code)}')">📋</button></div>`).join(''):''}
+function drawLog(){$('lgl').innerHTML=LOG.length?LOG.map(x=>`<div class="p"><div><b>${x.r=='ok'?'✅':x.r=='live'?'⚠':'❌'} ${esc(x.a)}</b><small>${esc(x.b)} · ${new Date(x.t).toLocaleString('pt-BR')}</small></div></div>`).join(''):'<p style="color:var(--mu);text-align:center">Nenhuma ação ainda.</p>'}
+</script></body></html>
