@@ -1,9 +1,1 @@
-{
-  "name": "zona-servidor",
-  "version": "1.0.0",
-  "description": "Servidor multiplayer (broker MQTT sobre WebSocket + presença/chat/ADM) do jogo Zona Final Gladiadores",
-  "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=18" },
-  "dependencies": { "ws": "^8.18.0" }
-}
+{"name":"fire-battle-royale","scripts":{"start":"node server.js"}}

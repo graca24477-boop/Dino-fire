@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Painel de ADM</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#0b0418;color:#fff;font:700 14px system-ui}img{width:100%;display:block}
+main{display:grid;grid-template-columns:180px 1fr 220px;gap:10px;padding:10px}@media(max-width:700px){main{grid-template-columns:1fr}}
+.box{border:2px solid #8b2cf5;border-radius:12px;background:#120a24;padding:8px}button,input{font:inherit;border-radius:10px;border:2px solid #8b2cf5;background:#1a0d33;color:#fff;padding:10px}
+.col button{display:block;width:100%;margin-bottom:8px;text-align:left}.st{display:flex;gap:8px;text-align:center}.st>div{flex:1}.st b{display:block;font-size:24px;color:#38e1ff}
+.p{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #2b1a4d}.p span{flex:1}.sel{background:#3b1672}
+#login{position:fixed;inset:0;background:#0b0418;display:grid;place-content:center;gap:10px}[hidden]{display:none!important}</style>
+<div id="login"><h2>👑 Painel de ADM</h2><input id="pw" type="password" placeholder="Senha"><button onclick="entrar()">Entrar</button></div>
+<img src="banner.jpg" alt="Painel de ADM">
+<main><nav class="col box"><button onclick="pg=0;ver()">🏠 Início</button><button onclick="location.reload()">🚪 Sair</button></nav>
+<section><div class="st"><div class="box">👥 Online<b id="on">0</b></div><div class="box">💎 No jogo<b id="dm">0</b></div><div class="box">🛡 Servidor<b id="sv">…</b></div></div>
+<div class="box" style="margin-top:10px">Jogadores (toque em Ver para escolher)<div id="ls"></div><button onclick="pg--;ver()">‹</button> <span id="pn"></span> <button onclick="pg++;ver()">›</button></div></section>
+<aside class="col"><p id="al">Nenhum jogador escolhido</p>
+<button style="border-color:#1e90ff" onclick="val('coins',1)">💎 Adicionar diamantes</button>
+<button style="border-color:#f33" onclick="val('coins',-1)">♦️ Remover diamantes</button>
+<button onclick="val('tk',1)">🎟 Dar tickets royale</button>
+<button onclick="cmd('tudo')">🎁 Liberar tudo</button>
+<button onclick="confirm('Liberar tudo para TODOS?')&&cmd('tudo',0,'*')">⚡ Liberar todos</button>
+<button onclick="cmd('vf')">✔️ Dar verificado</button>
+<button style="border-color:#fb0" onclick="cmd('rain')">🌈 Nome arco-íris (liga/desliga)</button>
+<button style="border-color:#2c2" onclick="cmd('ban')">🚫 Banir / desbanir</button>
+<button onclick="confirm('Remover da lista?')&&cmd('del')">🗑 Remover jogador</button></aside></main>
+<script>
+let senha='',L=[],sel='',pg=0;const $=i=>document.getElementById(i);
+async function api(x){try{const r=await fetch('/api/adm',{method:'POST',body:JSON.stringify({senha,...x})});if(!r.ok){$('sv').textContent='ERRO';return r.status}L=(await r.json()).lista;$('sv').textContent='ONLINE';ver();return 200}catch(e){$('sv').textContent='OFF'}}
+async function entrar(){senha=$('pw').value;const s=await api();if(s===200){$('login').hidden=true;setInterval(api,4000)}else alert(s===429?'Espere 1 minuto':'Senha errada ou servidor fora')}
+function ver(){L.sort((a,b)=>b.on-a.on);const t=Math.max(1,Math.ceil(L.length/5));pg=Math.min(Math.max(pg,0),t-1);$('pn').textContent=pg+1+' / '+t;
+$('on').textContent=L.filter(p=>p.on).length;$('dm').textContent=L.reduce((s,p)=>s+p.coins,0);
+$('ls').replaceChildren(...L.slice(pg*5,pg*5+5).map(p=>{const d=document.createElement('div'),n=document.createElement('span'),b=document.createElement('button');d.className='p'+(p.id===sel?' sel':'');n.textContent=(p.on?'🟢 ':'⚪ ')+p.nome+(p.ban?' 🚫':'')+' · 💎'+p.coins;b.textContent='👁 Ver';b.onclick=()=>{sel=p.id;ver()};d.append(n,b);return d}));
+const a=L.find(p=>p.id===sel);$('al').textContent=a?'Escolhido: '+a.nome:'Nenhum jogador escolhido'}
+function cmd(acao,v,id){id=id||sel;if(!id)return alert('Escolha um jogador');api({acao,v,id})}
+function val(a,s){if(!sel)return alert('Escolha um jogador');const n=Math.abs(parseInt(prompt('Quantidade:')));if(n)cmd(a,n*s)}
+</script>
