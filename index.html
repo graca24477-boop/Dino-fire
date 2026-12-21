@@ -455,6 +455,10 @@ body.h22 #cross.hit::before{filter:drop-shadow(0 0 2px #ff2020) drop-shadow(0 0 
 <div class="b ctl" id="fire">ATIRAR</div><div class="b ctl" id="aim">MIRAR</div><div class="ctl" id="sw"><div id="w1"></div><div id="w2"></div><div id="w3"></div></div><div class="b ctl" id="jump">PULO</div><div class="b ctl" id="crc">AGACHAR</div><div class="b ctl" id="arun">CORRER</div><div class="b ctl" id="rl">RECARR.</div><div class="b ctl" id="em">EMOTE</div><div class="ctl" id="emenu"><button onclick="emo(0)">👋 Tchau</button><button onclick="emo(1)">🏴‍☠️ Bandeira</button><button onclick="emo(2)">💃 Dançar</button><button onclick="emo(3)">🤸 Flexão</button></div><div class="b ctl" id="cur"></div><div id="am"></div>
 <div id="lob"><div style="display:flex;justify-content:space-between;align-items:center"><b id="ph" style="font-size:18px"></b><button id="pcl" style="border:0;border-radius:8px;background:#444;color:#fff;padding:6px 10px;font-weight:700">✕</button></div><div id="tabs"></div><div id="list"></div><div style="display:flex;gap:6px;margin-top:8px"><input id="cd" placeholder="Código secreto" style="flex:1;min-width:0;padding:8px;border-radius:8px;border:0;background:#22302a;color:#fff"><button id="cdb" style="padding:8px 12px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:700">OK</button></div></div>
 <div id="spl" style="display:none"></div><div id="ld" role="status" aria-label="Carregando FIRE BATTLE ROYALE"><div id="ldm">CARREGANDO… 0%</div><div id="ldb" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="ldf"></div></div></div>
+<style>html body #ld{background:#0b0640 url(loading.jpg) center/100% 100% no-repeat!important}
+#ld i.neve{position:absolute;top:-12px;border-radius:50%;background:#fff;box-shadow:0 0 6px #fff;pointer-events:none;z-index:1;animation:cair linear infinite}
+@keyframes cair{to{transform:translate(40px,110vh)}}</style>
+<script>(function(){const l=document.getElementById('ld');for(let n=0;n<70;n++){const f=document.createElement('i'),t=2+Math.random()*6;f.className='neve';f.style.cssText='left:'+Math.random()*100+'%;width:'+t+'px;height:'+t+'px;opacity:'+(.4+Math.random()*.6)+';animation-duration:'+(4+Math.random()*6)+'s;animation-delay:-'+Math.random()*10+'s';l.appendChild(f)}})();</script>
 <button id="stf" onclick="fol=0;toast('🪂 Você parou de seguir! Controle seu paraquedas')">⛔ Parar de seguir</button><div id="jl"></div>
 <div id="pf"><button id="pfb" onclick="closePF()">← Voltar</button><div id="pft"></div><div id="pfe"></div><button id="pfa" onclick="pfXt()">»</button><div id="pfp"></div><div id="pfv"></div></div>
 <div id="ev"><div id="evin"></div><div id="evov"></div></div>
@@ -4623,17 +4627,37 @@ if(document.body)on();else addEventListener('DOMContentLoaded',on)})();
 <script src="./online-system.js"></script>
 <script>/* ligação com o painel de ADM */
 (function(){let id=localStorage.getItem('fid');if(!id){id=Date.now().toString(36)+Math.random().toString(36).slice(2,10);localStorage.setItem('fid',id)}
-let ack=+localStorage.getItem('fack')||0,rain=false,busy=false;
+let ack=+localStorage.getItem('fack')||0,vips=[],busy=false,caixa=[],apagados=[],lendo=false;
+const post=(u,o)=>fetch(u,{method:'POST',body:JSON.stringify(o)});
+window.mlDel=async x=>{apagados.push(x);caixa=caixa.filter(m=>m.id!==x)};
+window.mlSend=async(to,kind,x)=>{if(!sv.nick){toast('Defina seu nome primeiro');return 0}
+if(kind==='inv')kind='req';else if(kind==='ir'){kind='acc';x={...x,ir:1}}
+try{const r=await post('/api/enviar',{id,para:slug(to),kind,prof:{...myProf(),...x}});if(!r.ok)throw 0;return 1}catch(e){toast('Não foi possível enviar. O jogador precisa ter aberto o jogo.');return 0}};
+window.mlLoad=async()=>{if(lendo)return;lendo=true;try{
+for(const m of caixa.filter(m=>m.kind==='acc')){if(!m.from_prof.ir){addFr(m.from_prof.n?m.from_prof:{n:m.from_nick});toast('👥 '+m.from_nick+' aceitou seu pedido!')}await mlDel(m.id)}
+for(const m of caixa.filter(m=>m.kind==='req'))if((sv.fr||[]).some(f=>slug(f.n)===m.from_nick))await mlDel(m.id);
+const novo=caixa.filter(m=>m.kind==='req'),avisar=novo.some(m=>!mlBox.some(v=>v.id===m.id)),mudou=avisar||novo.length!==mlBox.length;
+mlBox=novo;mlDot();if(avisar)toast('👥 Você tem um pedido de amizade no correio');if(mudou&&document.getElementById('mll'))mlRows()}finally{lendo=false}};
+const rede=window.fetch.bind(window);
+window.fetch=(u,o)=>{const s=String(u.url||u);if(!s.includes('/rest/v1/player_profiles')||(o&&o.method&&o.method!=='GET'))return rede(u,o);
+const t=decodeURIComponent(s),n=t.match(/nick=(?:eq\.|in\.\()([^&)]*)/),i=t.match(/uid=eq\.(\d+)/);
+return post('/api/perfil',{todos:!n&&!i,off:(t.match(/offset=(\d+)/)||[])[1],uid:i&&i[1],nicks:n?n[1].split(',').map(v=>v.replace(/"/g,'')):[]})};
 const st=document.createElement('style');st.textContent='.frain{background:linear-gradient(90deg,red,orange,yellow,lime,cyan,violet)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important}';document.head.appendChild(st);
-async function ping(){if(busy)return;busy=true;try{
-const r=await fetch('/api/ping',{method:'POST',body:JSON.stringify({id,ack,nome:sv.nick,coins:sv.coins,tk:sv.evTk||0})});if(!r.ok)return;const d=await r.json();
+async function ping(){if(!sv.uid){sv.uid=1e8+Math.floor(Math.random()*9e8);save()}
+if(busy)return;busy=true;try{
+const r=await fetch('/api/ping',{method:'POST',body:JSON.stringify({id,ack,nome:sv.nick,slug:slug(sv.nick||''),prof:sv.nick?myProf():null,del:apagados,coins:sv.coins,tk:sv.evTk||0})});if(!r.ok)return;const d=await r.json();
 let o=document.getElementById('fban');if(d.ban&&!o){o=document.createElement('div');o.id='fban';o.textContent='🚫 Você foi banido';o.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#000;color:#fff;display:grid;place-content:center;font:900 24px system-ui';document.body.appendChild(o)}else if(!d.ban&&o)o.remove();
 let m=false;for(const c of d.cmds){if(c.n<=ack)continue;
 if(c.a==='coins')sv.coins=Math.max(0,sv.coins+c.v);if(c.a==='tk')sv.evTk=Math.max(0,(sv.evTk||0)+c.v);
 if(c.a==='vf'){sv.vf=1;sv.vfOk=1}if(c.a==='tudo'){giveSkins(false);giveSkins(true)}ack=c.n;m=true}
 if(m){save();localStorage.setItem('fack',ack);try{lob()}catch(e){}}
-rain=d.rain}catch(e){}finally{busy=false}}
+vips=d.vips||[];caixa=d.mail||[];apagados=apagados.filter(x=>caixa.some(m=>m.id===x));await mlLoad()}catch(e){}finally{busy=false}}
 setInterval(ping,4000);
-setInterval(()=>{document.querySelectorAll('.frain').forEach(e=>e.classList.remove('frain'));if(!rain||!sv.nick)return;document.querySelectorAll('body *').forEach(e=>{if(!e.children.length&&e.textContent.trim()===sv.nick)e.classList.add('frain')})},1500);
+setInterval(()=>{const m=new Map(vips.map(v=>[v.n.trim(),v]));
+document.querySelectorAll('.fvip').forEach(e=>{const v=m.get(e.textContent);e.classList.toggle('frain',!!(v&&v.r));const t=e.nextElementSibling;if(t&&t.classList.contains('fsel')&&!(v&&v.v))t.remove()});
+if(!m.size)return;const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),ns=[];let n;
+while(n=w.nextNode())if(m.has(n.nodeValue.trim())&&!n.parentElement.closest('script,style,textarea,select,.fvip'))ns.push(n);
+for(const t of ns){const v=m.get(t.nodeValue.trim()),e=document.createElement('span');e.className='fvip'+(v.r?' frain':'');e.textContent=t.nodeValue.trim();const tinha=t.nextSibling&&/^(svg|img)$/i.test(t.nextSibling.nodeName);t.replaceWith(e);
+if(v.v&&!tinha){const k=document.createElement('span');k.className='fsel';k.textContent='✓';k.style.cssText='display:inline-block;width:1.1em;height:1.1em;line-height:1.1em;margin-left:3px;border-radius:50%;background:#1d9bf0;color:#fff;-webkit-text-fill-color:#fff;text-align:center;font-size:.85em';e.after(k)}}},1500);
 })();</script>
 </body></html>
